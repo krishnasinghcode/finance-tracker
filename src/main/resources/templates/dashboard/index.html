@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Finance Tracker - Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-dark bg-success mb-4">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="/">💰 Finance Tracker</a>
+        <div class="d-flex gap-2">
+            <a href="/expenses/add" class="btn btn-light btn-sm">+ Add Expense</a>
+            <a href="/budgets" class="btn btn-outline-light btn-sm">Manage Budgets</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+
+    <!-- Month selector -->
+    <form class="row g-2 mb-4" method="get" action="/">
+        <div class="col-auto">
+            <select name="month" class="form-select form-select-sm">
+                <option th:each="m : ${#numbers.sequence(1,12)}"
+                        th:value="${m}"
+                        th:text="${m}"
+                        th:selected="${m == month}"></option>
+            </select>
+        </div>
+        <div class="col-auto">
+            <select name="year" class="form-select form-select-sm">
+                <option th:each="y : ${#numbers.sequence(2024,2027)}"
+                        th:value="${y}"
+                        th:text="${y}"
+                        th:selected="${y == year}"></option>
+            </select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-sm btn-success">View</button>
+        </div>
+    </form>
+
+    <!-- Overspending alerts -->
+    <div th:each="alert : ${overBudgetAlerts}"
+         class="alert alert-danger py-2 mb-2">
+        ⚠️ <strong th:text="${alert.category}"></strong>
+        is over budget! Spent
+        <strong th:text="'₹' + ${alert.totalSpent}"></strong>
+        of
+        <strong th:text="'₹' + ${alert.budgetLimit}"></strong> limit.
+    </div>
+
+    <!-- Monthly total card -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm border-success">
+                <div class="card-body">
+                    <h6 class="text-muted">Total Spent This Month</h6>
+                    <h2 class="text-success fw-bold" th:text="'₹' + ${monthlyTotal}"></h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+
+        <!-- Category breakdown -->
+        <div class="col-md-5 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white fw-bold">📊 Category Breakdown</div>
+                <div class="card-body">
+                    <div th:if="${categorySummaries.empty}" class="text-muted">
+                        No expenses this month.
+                    </div>
+                    <div th:each="summary : ${categorySummaries}" class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span th:text="${summary.category}"
+                                  class="fw-semibold"></span>
+                            <span>
+                                <span th:text="'₹' + ${summary.totalSpent}"></span>
+                                <span th:if="${summary.budgetLimit != null}"
+                                      th:text="' / ₹' + ${summary.budgetLimit}"
+                                      class="text-muted"></span>
+                            </span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar"
+                                 th:classappend="${summary.overBudget} ? 'bg-danger' : 'bg-success'"
+                                 th:style="'width: ' + ${summary.percentageSpent > 100 ? 100 : summary.percentageSpent} + '%'">
+                            </div>
+                        </div>
+                        <small th:if="${summary.overBudget}"
+                               class="text-danger">Over budget by
+                            ₹<span th:text="${summary.remaining?.abs()}"></span>
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent expenses -->
+        <div class="col-md-7 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <span class="fw-bold">🧾 Expenses</span>
+                    <a href="/expenses/add" class="btn btn-sm btn-success">+ Add</a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="p-3 text-muted" th:if="${expenses.empty}">
+                        No expenses this month.
+                    </div>
+                    <table class="table table-hover mb-0" th:if="${!expenses.empty}">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Title</th>
+                                <th>Category</th>
+                                <th>Amount</th>
+                                <th>Date</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="expense : ${expenses}">
+                                <td th:text="${expense.title}"></td>
+                                <td>
+                                    <span class="badge bg-secondary"
+                                          th:text="${expense.category}"></span>
+                                </td>
+                                <td th:text="'₹' + ${expense.amount}"></td>
+                                <td th:text="${expense.expenseDate}"></td>
+                                <td>
+                                    <form th:action="@{/expenses/delete/{id}(id=${expense.id})}"
+                                          method="post">
+                                        <button type="submit"
+                                                class="btn btn-sm btn-outline-danger">×</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+</body>
+</html>
